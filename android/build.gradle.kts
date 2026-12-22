@@ -71,6 +71,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Comprime o YARA-X dentro do APK: o download cai para menos da metade.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -128,8 +131,8 @@ abstract class FetchYaraXAndroid : DefaultTask() {
 val fetchYaraX = tasks.register<FetchYaraXAndroid>("fetchYaraX") {
     source.set("https://github.com/Ald3b4r4n/Cerberus/releases/download/yara-x-android-1.25.0")
     hashes.set(mapOf(
-        "arm64-v8a" to "PENDENTE_ARM64",
-        "x86_64" to "PENDENTE_X64",
+        "arm64-v8a" to "0867a9fe808a731e1cf59dd7d13617c75fe7d8c1f54963e79b702dbb47d42963",
+        "x86_64" to "84e1faaae2b959184a2f9ef8bfc67c6155349fdb41a42da57c43e41431ccc15c",
     ))
     cache.set(rootProject.layout.projectDirectory.dir(".cache/nativos"))
 }

@@ -17,6 +17,7 @@ import cerberus.android.CerberusApp
 import cerberus.android.MainActivity
 import cerberus.android.R
 import cerberus.core.apps.RiskLevel
+import cerberus.core.scan.Verdict
 import kotlinx.coroutines.launch
 
 /**
@@ -75,7 +76,7 @@ class GuardService : Service() {
             val alert = NotificationCompat.Builder(this@GuardService, CerberusApp.CHANNEL_ALERT)
                 .setSmallIcon(R.drawable.ic_notificacao)
                 .setColor(0xFFC2263C.toInt())
-                .setContentTitle(if (threat != null) "${found.label} é uma ameaça" else "${found.label} pede cuidado")
+                .setContentTitle(if (threat?.verdict == Verdict.MALICIOUS) "${found.label} é uma ameaça" else "${found.label} pede cuidado")
                 .setContentText(threat?.name ?: found.report.reasons.first())
                 .setStyle(NotificationCompat.BigTextStyle().bigText(threat?.name ?: found.report.reasons.joinToString("\n")))
                 .setContentIntent(open("APPS", name.hashCode(), name))

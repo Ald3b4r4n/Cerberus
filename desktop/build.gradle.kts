@@ -118,7 +118,7 @@ compose.desktop {
             packageVersion = cerberusVersion
             // Só ASCII: o jpackage grava a descrição no .exe sem UTF-8.
             description = "Cerberus"
-            vendor = "Cerberus"
+            vendor = "Ald3b4r4n"
             copyright = "Copyright 2026 Cerberus contributors. GPL-3.0."
             licenseFile.set(rootProject.file("LICENSE"))
             appResourcesRootDir.set(nativeResources)

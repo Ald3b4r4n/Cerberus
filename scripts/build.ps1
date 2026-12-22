@@ -29,8 +29,8 @@ function Remove-ProjectPath([string]$Relative) {
 }
 
 function Clear-BuildTrash {
-    foreach ($p in 'build', 'core\build', 'ui\build', 'desktop\build', 'android\build',
-        '.gradle', '.kotlin', 'core\.kotlin', 'ui\.kotlin', '.cache\tmp', 'dist-novo') {
+    foreach ($p in 'build', 'core\build', 'ui\build', 'desktop\build', 'android\build', 'base\build',
+        '.gradle', '.kotlin', 'core\.kotlin', 'ui\.kotlin', 'base\.kotlin', '.cache\tmp', 'dist-novo') {
         try { Remove-ProjectPath $p } catch { Write-Warning "Não consegui limpar ${p}: $($_.Exception.Message)" }
     }
     Get-ChildItem -LiteralPath $root -File -Force |

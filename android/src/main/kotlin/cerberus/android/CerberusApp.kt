@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.core.content.ContextCompat
 import cerberus.android.apps.AppInspector
 import cerberus.android.apps.InspectedApp
@@ -20,6 +21,7 @@ import cerberus.core.scan.ArchiveExpander
 import cerberus.core.scan.ArchiveLimits
 import cerberus.core.scan.HashEngine
 import cerberus.core.scan.Scanner
+import cerberus.core.scan.SelfTest
 import cerberus.core.scan.TestFileEngine
 import cerberus.core.scan.Threat
 import cerberus.core.scan.Verdict
@@ -58,7 +60,7 @@ class CerberusApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val inspector by lazy { AppInspector(this) }
     // Num aparelho sem a biblioteca nativa (32 bits) as outras camadas continuam valendo, e a tela diz o que falta.
-    private val yara by lazy { runCatching { YaraXEngine("yara_x_capi") }.onFailure { android.util.Log.w("Cerberus", "YARA-X indisponível", it) }.getOrNull() }
+    private val yara by lazy { runCatching { YaraXEngine("yara_x_capi") }.onFailure { Log.w("Cerberus", "YARA-X indisponível", it) }.getOrNull() }
     private val base by lazy {
         ThreatBase(File(filesDir, "base"), File(cacheDir, "base").apply { mkdirs() }, yara, HashEngine(), "Cerberus/${BuildConfig.VERSION_NAME} (android)", BuildConfig.UPDATE_API)
     }
@@ -115,7 +117,12 @@ class CerberusApp : Application() {
 
     // Base de detecção --------------------------------------------------------------------
 
-    private fun publishBase(error: String? = null) { _base.value = BaseState(base.info(), null, error, yara != null) }
+    /** Cada camada precisa reconhecer o arquivo de teste neste aparelho; carregar sem erro não prova que ela detecta. */
+    private fun publishBase(error: String? = null) {
+        val failed = SelfTest(listOfNotNull(base.hashes, yara)).run().onEach { Log.i("Cerberus", "Autoteste ${it.layer.label}: ${if (it.passed) "ok" else "falhou"}, ${it.message}") }
+            .filterNot { it.passed }.joinToString { it.layer.label }
+        _base.value = BaseState(base.info(), null, error ?: if (failed.isEmpty()) null else "Não passou no autoteste: $failed", yara != null)
+    }
 
     fun updateBase(quiet: Boolean = false) {
         if (_base.value.stage != null) return
