@@ -1,0 +1,2 @@
+# Chaves públicas que podem assinar a base do Cerberus (Ed25519, uma por linha, em hexadecimal).
+# Sem nenhuma chave aqui, o app usa a base que veio com ele e renova só as regras, pelo YARA Forge.

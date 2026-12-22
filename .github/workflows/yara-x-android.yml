@@ -1,0 +1,73 @@
+# Compila o motor YARA-X para Android a partir do código oficial e publica o resultado em uma
+# release própria. O Gradle baixa daqui e confere o SHA-256 fixado em android/build.gradle.kts.
+name: YARA-X para Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/yara-x-android.yml]
+
+permissions:
+  contents: read
+
+env:
+  VERSAO: 1.25.0
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { abi: arm64-v8a, alvo: aarch64-linux-android }
+          - { abi: x86_64, alvo: x86_64-linux-android }
+    steps:
+      - name: Baixar o código oficial
+        run: |
+          git clone --depth 1 --branch "v$VERSAO" https://github.com/VirusTotal/yara-x.git
+          git -C yara-x log -1 --format='%H %s'
+      - name: Compilar
+        working-directory: yara-x
+        env:
+          ALVO: ${{ matrix.alvo }}
+        run: |
+          rustup target add "$ALVO"
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          var="${ALVO//-/_}"
+          export "CC_$var=$bin/${ALVO}29-clang" "CXX_$var=$bin/${ALVO}29-clang++" "AR_$var=$bin/llvm-ar"
+          export "CARGO_TARGET_${var^^}_LINKER=$bin/${ALVO}29-clang"
+          # Páginas de 16 KB: exigidas pelos aparelhos novos com Android 15 ou mais.
+          export "CARGO_TARGET_${var^^}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libyara_x_capi.so"
+          cargo rustc -p yara-x-capi --release --locked --target "$ALVO" --crate-type cdylib
+          mkdir -p ../saida
+          "$bin/llvm-strip" --strip-unneeded -o "../saida/libyara_x_capi-${{ matrix.abi }}.so" "target/$ALVO/release/libyara_x_capi.so"
+          "$bin/llvm-readelf" -lW -d "../saida/libyara_x_capi-${{ matrix.abi }}.so" | grep -E 'LOAD|NEEDED|SONAME'
+          ls -l ../saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yara-x-${{ matrix.abi }}
+          path: saida/*.so
+          if-no-files-found: error
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publicar, sem nunca trocar um arquivo já publicado
+        run: |
+          sha256sum *.so | tee SHA256SUMS.txt
+          tag="yara-x-android-$VERSAO"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "A release $tag já existe; nada foi alterado."
+          else
+            gh release create "$tag" *.so SHA256SUMS.txt --prerelease --title "YARA-X $VERSAO para Android" \
+              --notes "Motor YARA-X compilado do código oficial (github.com/VirusTotal/yara-x, v$VERSAO, licença BSD de 3 cláusulas). Peça usada na build do Cerberus; não é o aplicativo."
+          fi

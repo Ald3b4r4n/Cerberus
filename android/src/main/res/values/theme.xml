@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="terracota">#E0703A</color>
+    <color name="verniz">#14100E</color>
+    <style name="Cerberus" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/verniz</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

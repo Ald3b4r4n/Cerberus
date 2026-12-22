@@ -1,0 +1,50 @@
+# Monta, testa, assina e publica a base de detecção. Os apps só aceitam a base se a assinatura
+# Ed25519 conferir com a chave pública que vai dentro deles.
+name: Base de detecção
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency: base
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    env:
+      TEM_CHAVE: ${{ secrets.CERBERUS_CHAVE_BASE != '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Sem a chave não há o que assinar
+        if: env.TEM_CHAVE != 'true'
+        run: echo "::notice::Cadastre o segredo CERBERUS_CHAVE_BASE para publicar a base (veja base/FONTES.md)."
+      - uses: actions/checkout@v4
+        if: env.TEM_CHAVE == 'true'
+      - uses: actions/setup-java@v4
+        if: env.TEM_CHAVE == 'true'
+        with: { distribution: temurin, java-version: 17 }
+      - name: Baixar as fontes
+        if: env.TEM_CHAVE == 'true'
+        run: bash base/baixar-fontes.sh fontes
+      - name: Montar, testar contra um Windows limpo e assinar
+        if: env.TEM_CHAVE == 'true'
+        env:
+          CERBERUS_CHAVE_BASE: ${{ secrets.CERBERUS_CHAVE_BASE }}
+        run: ./gradlew.bat :base:run --args="publicar fontes saida" --console=plain --no-daemon
+      - name: Publicar
+        if: env.TEM_CHAVE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view base >/dev/null 2>&1 || gh release create base --prerelease --title "Base de detecção" \
+            --notes "Pacotes assinados que o Cerberus baixa sozinho. Não é o aplicativo."
+          gh release upload base saida/*.zip --clobber
+          # Ficam a atual e a anterior.
+          gh release view base --json assets --jq '.assets[].name' | grep '^cerberus-base-' | sort -r | tail -n +3 |
+            while read -r velha; do gh release delete-asset base "$velha" --yes; done

@@ -1,0 +1,32 @@
+# Gradle e Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Configuração e cache desta máquina
+local.properties
+local.env.bat
+.cache/
+
+# Versão compilada mais recente (vai para o GitHub Releases, não para o repositório)
+dist/
+dist-novo/
+
+# IDE e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Chaves: nunca versionar
+keystore/
+keystore.properties
+*.jks
+*.keystore
+*.pem
+*.key
+
+# Registros de travamento da JVM
+hs_err_pid*.log
+replay_pid*.log
