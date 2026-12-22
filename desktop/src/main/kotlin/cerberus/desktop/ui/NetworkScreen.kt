@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import cerberus.desktop.Controller
+import cerberus.desktop.NetworkState
 import cerberus.ui.Format
 import cerberus.ui.components.Divider
 import cerberus.ui.components.EmptyState
@@ -37,7 +38,11 @@ fun NetworkScreen(controller: Controller) {
     val net by controller.network.collectAsState()
     val busy by controller.firewallBusy.collectAsState()
     LaunchedEffect(Unit) { controller.followNetwork() }
+    NetworkContent(net, busy, controller::setBlocked)
+}
 
+@Composable
+internal fun NetworkContent(net: NetworkState, busy: String?, setBlocked: (File, Boolean) -> Unit) {
     Page("Rede", "Programas conversando com a internet agora. Desligue a chave para cortar o acesso; o Windows pede sua confirmação e a regra vale mesmo com o Cerberus fechado.") {
         if (net.loaded && !net.firewallOn) {
             Notice("O Firewall do Windows está desligado, então nenhum bloqueio funciona. Ligue em Segurança do Windows, Firewall e proteção de rede.", Tone.WARNING)
@@ -49,7 +54,7 @@ fun NetworkScreen(controller: Controller) {
                 net.blocked.sorted().forEachIndexed { i, path ->
                     if (i > 0) Divider()
                     val file = File(path)
-                    ProgramRow(file, if (file.isFile) null else "O programa não existe mais", allowed = false, busy = busy == path) { controller.setBlocked(file, false) }
+                    ProgramRow(file, if (file.isFile) null else "O programa não existe mais", allowed = false, busy = busy == path) { setBlocked(file, false) }
                 }
             }
         }
@@ -61,8 +66,8 @@ fun NetworkScreen(controller: Controller) {
                 if (i > 0) Divider()
                 val where = t.remotes.take(2).joinToString(", ") + if (t.remotes.size > 2) " e mais ${t.remotes.size - 2}" else ""
                 Column {
-                    ProgramRow(t.program, "${Format.plural(t.connections, "conexão", "conexões")}: $where", allowed = true, busy = busy == t.program.path.lowercase()) { controller.setBlocked(t.program, true) }
-                    t.reported.forEach { (ip, why) -> StatusText("$ip: ${why.replaceFirstChar(Char::lowercase)}", Tone.DANGER, Modifier.padding(start = 42.dp, bottom = 10.dp)) }
+                    ProgramRow(t.program, "${Format.plural(t.connections, "conexão", "conexões")}: $where", allowed = true, busy = busy == t.program.path.lowercase()) { setBlocked(t.program, true) }
+                    t.reported.forEach { (ip, why) -> StatusText("$ip. $why", Tone.DANGER, Modifier.padding(start = 42.dp, bottom = 10.dp)) }
                 }
             }
         }

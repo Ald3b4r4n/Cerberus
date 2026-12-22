@@ -1,8 +1,10 @@
 package cerberus.desktop
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import cerberus.core.quarantine.QuarantineItem
@@ -15,8 +17,11 @@ import cerberus.core.startup.StartupInspector
 import cerberus.core.startup.StartupItem
 import cerberus.core.startup.StartupSource
 import cerberus.core.startup.Trust
+import cerberus.desktop.net.ProgramTraffic
 import cerberus.desktop.ui.AppShell
+import cerberus.desktop.ui.NetworkContent
 import cerberus.desktop.ui.Screen
+import cerberus.ui.theme.Cerberus
 import cerberus.ui.theme.CerberusTheme
 import java.io.File
 import kotlin.test.Test
@@ -64,11 +69,16 @@ class Screenshots {
             shot(controller, Screen.STARTUP, "inicializacao", true)
             shot(controller, Screen.STARTUP, "inicializacao-claro", false)
             shot(controller, Screen.GUARD, "guarda-minima", true, 980, 640)
+            draw("rede-exemplo", true) { NetworkContent(network, null) { _, _ -> } }
+            draw("rede-exemplo-claro", false) { NetworkContent(network, null) { _, _ -> } }
         }
     }
 
-    private fun shot(controller: Controller, screen: Screen, name: String, dark: Boolean, width: Int = 1180, height: Int = 800) {
-        val scene = ImageComposeScene(width, height, Density(1f)) { CerberusTheme(dark) { AppShell(controller, screen) {} } }
+    private fun shot(controller: Controller, screen: Screen, name: String, dark: Boolean, width: Int = 1180, height: Int = 800) =
+        draw(name, dark, width, height) { AppShell(controller, screen) {} }
+
+    private fun draw(name: String, dark: Boolean, width: Int = 1180, height: Int = 800, content: @Composable () -> Unit) {
+        val scene = ImageComposeScene(width, height, Density(1f)) { CerberusTheme(dark) { Box(Modifier.fillMaxSize().background(Cerberus.colors.background)) { content() } } }
         try {
             // Alguns quadros reais: fontes, fluxos de dados e animações precisam assentar.
             var image = scene.render(0)
@@ -82,6 +92,15 @@ class Screenshots {
         }
     }
 
+    // Endereços reservados para documentação (RFC 5737).
+    private val network = NetworkState(
+        true, setOf("c:\\users\\voce\\downloads\\ferramenta-remota.exe"),
+        listOf(
+            ProgramTraffic(File("C:\\Users\\Voce\\AppData\\Local\\Temp\\atualiza.exe"), 1, listOf("203.0.113.9"), mapOf("203.0.113.9" to "Controla computadores infectados (exemplo)")),
+            ProgramTraffic(File("C:\\Program Files\\Mozilla Firefox\\firefox.exe"), 6, listOf("198.51.100.7", "198.51.100.20", "192.0.2.4")),
+        ),
+        true,
+    )
     private val examples = listOf(
         Threat("C:\\Users\\Voce\\Downloads\\fatura_dezembro.zip › fatura.exe", "C:\\Users\\Voce\\Downloads\\fatura_dezembro.zip", "a".repeat(64), 482_113,
             listOf(Detection(Layer.YARA, "MAL_Infostealer_Exemplo", Verdict.MALICIOUS, "Exemplo de detecção para a captura de tela"))),
